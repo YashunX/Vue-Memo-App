@@ -1,0 +1,23 @@
+# 最終課題に推奨される docker-compose.yml
+version: '3.8'
+
+services:
+  # APIサーバー (json-server)
+  jsonserver:
+    build: .  # Dockerfileを使ってjson-serverをビルド
+    container_name: "final-memo-api"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+
+  # Webサーバー (Nginx)
+  app:
+    image: nginx:latest # Nginxの公式イメージを直接利用
+    container_name: "final-memo-app"
+    ports:
+      - "8080:80"
+    volumes:
+      - ./app:/usr/share/nginx/html
+    depends_on:
+      - jsonserver

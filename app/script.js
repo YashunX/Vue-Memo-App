@@ -5,7 +5,8 @@ const { createApp } = Vue;
 createApp({
     data() {
         return {
-            memos: [], // APIから取得した全てのメモを保持する配列
+            browserOnly: Boolean(memoStorage.browserOnly),
+            memos: [],
             newMemo: { // 新規作成フォーム用のデータオブジェクト
                 title: '',
                 content: '',
@@ -52,17 +53,12 @@ createApp({
     },
     methods: {
         /**
-         * APIサーバーから全てのメモを取得する
+         * 保存先から全てのメモを取得する
          */
         async fetchMemos() {
             this.loading = true;
             try {
-                // json-serverのエンドポイントにGETリクエストを送信
-                const response = await fetch('http://localhost:3000/memos');
-                if (!response.ok) {
-                    throw new Error('ネットワークの応答が正しくありませんでした。');
-                }
-                this.memos = await response.json();
+                this.memos = await memoStorage.list();
             } catch (error) {
                 console.error("メモの取得に失敗しました:", error);
                 alert("データの読み込みに失敗しました。");
@@ -71,7 +67,7 @@ createApp({
             }
         },
         /**
-         * 新しいメモをAPIサーバーに追加する
+         * 新しいメモを保存する
          */
         async addMemo() {
             if (!this.newMemo.title || !this.newMemo.content || !this.newMemo.category) {
@@ -79,16 +75,10 @@ createApp({
                 return;
             }
             try {
-                const response = await fetch('http://localhost:3000/memos', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        ...this.newMemo,
-                        createdAt: new Date().toISOString() // 現在時刻をISO形式で追加
-                    })
+                await memoStorage.add({
+                    ...this.newMemo,
+                    createdAt: new Date().toISOString()
                 });
-                if (!response.ok) throw new Error('メモの追加に失敗しました。');
-                
                 await this.fetchMemos(); // リストを更新
                 this.closeAddModal(); // モーダルを閉じる
             } catch (error) {
@@ -98,17 +88,13 @@ createApp({
         },
         /**
          * 指定されたIDのメモを削除する
-         * @param {number} id - 削除するメモのID
+         * @param {number|string} id - 削除するメモのID
          */
         async deleteMemo(id) {
             if (!confirm("本当にこのメモを削除しますか？")) return;
             
             try {
-                const response = await fetch(`http://localhost:3000/memos/${id}`, {
-                    method: 'DELETE'
-                });
-                if (!response.ok) throw new Error('メモの削除に失敗しました。');
-
+                await memoStorage.remove(id);
                 await this.fetchMemos(); // リストを更新
             } catch (error) {
                 console.error("メモの削除エラー:", error);

@@ -1,0 +1,4 @@
+{
+  "buildCommand": "mkdir -p dist && cp app/* dist/ && cp demo/storage.js dist/storage.js && cp data/db.json dist/sample.json",
+  "outputDirectory": "dist"
+}

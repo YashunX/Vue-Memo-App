@@ -5,7 +5,12 @@ const { createApp } = Vue;
 createApp({
     data() {
         return {
-            browserOnly: Boolean(memoStorage.browserOnly),
+            shared: Boolean(memoStorage.shared),
+            editingId: null,
+            deleting: false,
+            password: '',
+            saving: false,
+            saveError: '',
             memos: [],
             newMemo: { // 新規作成フォーム用のデータオブジェクト
                 title: '',
@@ -40,7 +45,7 @@ createApp({
             }
             
             // 3. 作成日時の降順（新しいものが上）にソートして返す
-            return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            return [...filtered].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         },
         /**
          * 既存のメモからカテゴリのユニークなリストを生成する算出プロパティ
@@ -66,25 +71,40 @@ createApp({
                 this.loading = false;
             }
         },
-        /**
-         * 新しいメモを保存する
-         */
-        async addMemo() {
-            if (!this.newMemo.title || !this.newMemo.content || !this.newMemo.category) {
+        openChange(memo, action) {
+            this.editingId = memo.id;
+            this.deleting = action === 'delete';
+            this.newMemo = { ...memo };
+            this.showAddModal = true;
+        },
+        async saveMemo() {
+            if (this.saving) return;
+            if (!this.deleting && (!this.newMemo.title.trim() || !this.newMemo.content.trim() || !this.newMemo.category.trim())) {
                 alert("タイトル、内容、カテゴリは必須です。");
                 return;
             }
+            this.saving = true;
+            this.saveError = '';
             try {
-                await memoStorage.add({
-                    ...this.newMemo,
-                    createdAt: new Date().toISOString()
-                });
-                await this.fetchMemos(); // リストを更新
-                this.closeAddModal(); // モーダルを閉じる
+                if (this.deleting) {
+                    this.memos = await memoStorage.remove(this.editingId, this.password);
+                } else if (this.editingId !== null) {
+                    this.memos = await memoStorage.update(this.editingId, this.newMemo, this.password);
+                } else if (this.shared) {
+                    this.memos = await memoStorage.add(this.newMemo, this.password);
+                } else {
+                    await memoStorage.add({ ...this.newMemo, createdAt: new Date().toISOString() });
+                    await this.fetchMemos();
+                }
             } catch (error) {
-                console.error("メモの追加エラー:", error);
-                alert("メモの追加に失敗しました。");
+                if (this.shared) this.saveError = error.message;
+                else alert("メモの追加に失敗しました。");
+                return;
+            } finally {
+                this.password = '';
+                this.saving = false;
             }
+            this.closeAddModal();
         },
         /**
          * 指定されたIDのメモを削除する
@@ -111,6 +131,11 @@ createApp({
          * 新規追加モーダルを閉じ、フォームの内容をリセットする
          */
         closeAddModal() {
+            if (this.saving) return;
+            this.password = '';
+            this.saveError = '';
+            this.editingId = null;
+            this.deleting = false;
             this.showAddModal = false;
             this.newMemo = { title: '', content: '', category: '', image: '' };
         },

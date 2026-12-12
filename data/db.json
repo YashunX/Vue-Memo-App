@@ -1,36 +1,3 @@
 {
-  "memos": [
-    {
-      "id": 1,
-      "title": "発表までにやること",
-      "content": "・デモの動作確認\n・スライドを見直す\n・時間を計って練習する",
-      "category": "大学",
-      "image": "",
-      "createdAt": "2025-07-22T10:00:00Z"
-    },
-    {
-      "id": 2,
-      "title": "週末の買い物",
-      "content": "コーヒー豆、牛乳、食パン",
-      "category": "日常",
-      "image": "",
-      "createdAt": "2025-07-23T09:00:00Z"
-    },
-    {
-      "id": 3,
-      "title": "写真散歩",
-      "content": "次は朝の公園で撮ってみたい。",
-      "category": "趣味",
-      "image": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=700&q=80",
-      "createdAt": "2025-07-23T11:00:00Z"
-    },
-    {
-      "id": 4,
-      "title": "Vueの復習",
-      "content": "検索語とカテゴリを変えたとき、computedでメモ一覧がどう変わるか確認する。",
-      "category": "大学",
-      "image": "",
-      "createdAt": "2025-07-24T03:30:00Z"
-    }
-  ]
+  "memos": []
 }

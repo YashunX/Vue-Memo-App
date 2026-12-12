@@ -1,25 +1,20 @@
-// Vercel のビルド時に app/storage.js と差し替える。
-const storageKey = 'my-memo-app:v1';
-
+// 公開版だけ、共有メモの読み書きを Vercel Functions に任せる。
 const memoStorage = {
-    browserOnly: true,
-    async list() {
-        const saved = localStorage.getItem(storageKey);
-        if (saved !== null) return JSON.parse(saved);
-
-        const response = await fetch('/sample.json');
-        if (!response.ok) throw new Error('サンプルを読み込めませんでした。');
-        const { memos } = await response.json();
-        localStorage.setItem(storageKey, JSON.stringify(memos));
-        return memos;
+    shared: true,
+    async request(method, changes) {
+        const options = {method};
+        if (changes) {
+            options.headers = {'Content-Type': 'application/json'};
+            options.body = JSON.stringify({...changes, version: this.version});
+        }
+        const response = await fetch('/api/memos', options);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || '保存できませんでした。');
+        this.version = result.version;
+        return result.memos;
     },
-    async add(memo) {
-        const memos = await this.list();
-        memos.push({ ...memo, id: crypto.randomUUID() });
-        localStorage.setItem(storageKey, JSON.stringify(memos));
-    },
-    async remove(id) {
-        const memos = await this.list();
-        localStorage.setItem(storageKey, JSON.stringify(memos.filter(m => m.id !== id)));
-    }
+    list() { return this.request('GET'); },
+    add(memo, password) { return this.request('POST', {memo, password}); },
+    update(id, memo, password) { return this.request('PATCH', {id, memo, password}); },
+    remove(id, password) { return this.request('DELETE', {id, password}); }
 };

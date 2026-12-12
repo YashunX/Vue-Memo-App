@@ -1,0 +1,9 @@
+{
+  "name": "vue-memo-app",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "private": true,
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}

@@ -20,7 +20,7 @@
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
                     <div>
                         <h1 class="text-2xl font-bold text-gray-800">My Memo App</h1>
-                        <p v-if="browserOnly" class="text-xs text-gray-500">メモはこのブラウザにのみ保存されます。</p>
+                        <p v-if="shared" class="text-xs text-gray-500">閲覧は自由です。変更にはパスワードが必要です。</p>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 w-full sm:w-auto">
                         <!-- 新規追加ボタン -->
@@ -69,7 +69,8 @@
                         <p class="text-gray-700 whitespace-pre-wrap mb-4">{{ memo.content }}</p>
                         <div class="text-xs text-gray-400 mt-auto pt-2 border-t border-gray-200 flex justify-between items-center">
                             <span>{{ new Date(memo.createdAt).toLocaleString('ja-JP') }}</span>
-                            <button :aria-label="memo.title + 'を削除'" @click="deleteMemo(memo.id)" class="text-red-400 hover:text-red-600 transition-colors p-1 rounded-full hover:bg-red-100">
+                            <button v-if="shared" type="button" @click="openChange(memo, 'edit')" :aria-label="memo.title + 'を編集'" class="ml-auto p-1 text-sm text-blue-600 hover:underline">編集</button>
+                            <button :aria-label="memo.title + 'を削除'" @click="shared ? openChange(memo, 'delete') : deleteMemo(memo.id)" class="text-red-400 hover:text-red-600 transition-colors p-1 rounded-full hover:bg-red-100">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
                             </button>
                         </div>
@@ -80,9 +81,11 @@
 
         <!-- 新規追加モーダル (第13回資料準拠) -->
         <div v-if="showAddModal" @click="closeAddModal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-            <div class="bg-white rounded-lg shadow-xl w-full max-w-lg p-6" @click.stop>
-                <h2 class="text-2xl font-bold mb-6">新規メモ作成</h2>
-                <form @submit.prevent="addMemo">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-lg p-6 max-h-full overflow-y-auto" @click.stop>
+                <h2 class="text-2xl font-bold mb-6">{{ deleting ? 'メモを削除' : editingId !== null ? 'メモを編集' : '新規メモ作成' }}</h2>
+                <form @submit.prevent="saveMemo">
+                    <p v-if="deleting" class="mb-4 break-words">「{{ newMemo.title }}」を全員の一覧から削除しますか？</p>
+                    <template v-else>
                     <div class="mb-4">
                         <label for="title" class="block text-sm font-medium text-gray-700">タイトル</label>
                         <input type="text" id="title" v-model="newMemo.title" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
@@ -100,9 +103,16 @@
                         <input type="url" id="image" v-model="newMemo.image" placeholder="https://example.com/image.png" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                         <p class="text-xs text-gray-500 mt-1">※ 実際のファイルアップロードは手動で行います。</p>
                     </div>
+                    </template>
+                    <div v-if="shared" class="mb-5">
+                        <p v-if="!deleting" class="mb-2 text-sm text-gray-600">保存すると、誰でもこのメモを閲覧できます。</p>
+                        <label for="password" class="block text-sm font-medium text-gray-700">編集用パスワード</label>
+                        <input type="password" id="password" v-model="password" required autocomplete="off" maxlength="256" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                        <p v-if="saveError" role="alert" class="mt-2 text-red-600 text-sm">{{ saveError }}</p>
+                    </div>
                     <div class="flex justify-end gap-4">
                         <button type="button" @click="closeAddModal" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg transition-colors">キャンセル</button>
-                        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">保存</button>
+                        <button type="submit" :disabled="saving" :class="deleting ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-500 hover:bg-blue-600'" class="text-white font-bold py-2 px-4 rounded-lg transition-colors disabled:opacity-50">{{ saving ? '処理中…' : deleting ? '削除' : '保存' }}</button>
                     </div>
                 </form>
             </div>
